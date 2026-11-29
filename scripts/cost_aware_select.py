@@ -37,6 +37,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 from pathlib import Path
 from typing import Any, Optional
 
@@ -118,20 +119,43 @@ def load_runs(paths: list[Path], metric: str) -> dict[str, dict]:
     return out
 
 
-def cost_from_timings(timings: Any, batch: Optional[int]) -> tuple[Optional[float],
-                                                                   Optional[float],
-                                                                   Optional[Any]]:
+def parse_timing_key(key: Any) -> tuple[int, int]:
+    """
+    @brief Recover thread and batch counts from a timings key.
+
+    @details
+    `measure_latency.py` names its blocks `t<threads>_b<batch>`. A key that
+    does not match returns `(-1, -1)` so it sorts last rather than being
+    silently preferred.
+
+    @param key The timings block key.
+    @return Tuple `(threads, batch)`, each `-1` when unparseable.
+    """
+    m = re.fullmatch(r"t(\d+)_b(\d+)", str(key))
+    if m:
+        return int(m.group(1)), int(m.group(2))
+    try:
+        return -1, int(key)
+    except (TypeError, ValueError):
+        return -1, -1
+
+
+def cost_from_timings(
+    timings: Any, threads: Optional[int], batch: Optional[int]
+) -> tuple[Optional[float], Optional[float], Optional[Any]]:
     """
     @brief Resolve one seconds-per-recording figure from a timings block.
 
     @details
-    `measure_latency.py` records timings per batch size. Unless a batch is
-    named, the largest is used, since that is the throughput-oriented figure
-    and the one quoted for the deployment argument.
+    The deployment argument in this work is a single CPU core serving one
+    recording at a time, so one thread and batch one is the default rather
+    than the throughput-oriented largest batch. Selection is explicit so the
+    number is reproducible; the chosen key is reported.
 
     @param timings The record's `timings` value.
-    @param batch Batch size to select, or `None` for the largest.
-    @return Tuple `(seconds per recording, its sd, the batch used)`.
+    @param threads Thread count to select, or `None` for the smallest.
+    @param batch Batch size to select, or `None` for the smallest.
+    @return Tuple `(seconds per recording, its sd, the key used)`.
     """
     cands: list[tuple[Any, dict]] = []
     if isinstance(timings, dict):
@@ -144,24 +168,22 @@ def cost_from_timings(timings: Any, batch: Optional[int]) -> tuple[Optional[floa
     if not cands:
         return None, None, None
 
-    def as_int(x: Any) -> int:
-        try:
-            return int(x)
-        except (TypeError, ValueError):
-            return -1
-
+    if threads is not None:
+        cands = [c for c in cands if parse_timing_key(c[0])[0] == threads] or cands
     if batch is not None:
-        cands = [c for c in cands if as_int(c[0]) == batch] or cands
-    key, block = max(cands, key=lambda c: as_int(c[0]))
+        cands = [c for c in cands if parse_timing_key(c[0])[1] == batch] or cands
+    key, block = min(cands, key=lambda c: parse_timing_key(c[0]))
     return pick(block, COST_KEYS), pick(block, COST_SD_KEYS), key
 
 
-def load_latency(path: Path, batch: Optional[int]) -> tuple[dict[str, dict], dict]:
+def load_latency(path: Path, threads: Optional[int],
+                 batch: Optional[int]) -> tuple[dict[str, dict], dict]:
     """
     @brief Read per-configuration inference cost.
 
     @param path Latency JSON from `measure_latency.py`.
-    @param batch Batch size to select, or `None` for the largest.
+    @param threads Thread count to select.
+    @param batch Batch size to select.
     @return Tuple `(mapping of name to cost record, file-level metadata)`.
     """
     blob = json.loads(path.read_text())
@@ -169,7 +191,7 @@ def load_latency(path: Path, batch: Optional[int]) -> tuple[dict[str, dict], dic
     out: dict[str, dict] = {}
     used: set = set()
     for r in recs if isinstance(recs, list) else recs.values():
-        c, sd, k = cost_from_timings(r.get("timings"), batch)
+        c, sd, k = cost_from_timings(r.get("timings"), threads, batch)
         if c is None:
             continue
         used.add(k)
@@ -182,7 +204,7 @@ def load_latency(path: Path, batch: Optional[int]) -> tuple[dict[str, dict], dic
 
 
 def load(run_paths: list[Path], latency_path: Path, metric: str,
-         batch: Optional[int]) -> tuple[dict[str, dict], dict]:
+         threads: Optional[int], batch: Optional[int]) -> tuple[dict[str, dict], dict]:
     """
     @brief Join scores and costs on configuration name.
 
@@ -193,7 +215,7 @@ def load(run_paths: list[Path], latency_path: Path, metric: str,
     @return Tuple `(joined records, latency metadata)`.
     """
     sc = load_runs(run_paths, metric)
-    lat, meta = load_latency(latency_path, batch)
+    lat, meta = load_latency(latency_path, threads, batch)
 
     joined: dict[str, dict] = {}
     dropped: list[str] = []
@@ -395,8 +417,10 @@ def main(argv: Optional[list[str]] = None) -> int:
                    help="Ablation run files; later files win on (name, seed)")
     p.add_argument("--latency", required=True, type=Path)
     p.add_argument("--metric", default=DEFAULT_METRIC)
-    p.add_argument("--batch", type=int, default=None,
-                   help="Batch size for the cost figure; default is the largest")
+    p.add_argument("--batch", type=int, default=1,
+                   help="Batch size for the cost figure (default 1)")
+    p.add_argument("--threads", type=int, default=1,
+                   help="Thread count for the cost figure (default 1)")
     p.add_argument("--center", default="center",
                    help="Search-selected configuration")
     p.add_argument("--margin", type=float, default=DEFAULT_MARGIN)
@@ -408,7 +432,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                    help="Print the joined table and exit")
     a = p.parse_args(argv)
 
-    recs, meta = load(a.runs, a.latency, a.metric, a.batch)
+    recs, meta = load(a.runs, a.latency, a.metric, a.threads, a.batch)
     if not recs:
         print("No configurations joined; check the input contract in the docstring.")
         return 1
