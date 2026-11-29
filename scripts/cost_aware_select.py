@@ -515,7 +515,8 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     out = {
         "pooled_sd": sd_p, "df": df, "margin": a.margin,
-        "metric": a.metric, "latency_meta": meta, "rule": a.rule, "best": best, "selected": chosen, "center": a.center,
+        "metric": a.metric, "latency_meta": meta, "rule": a.rule,
+        "best": best, "selected": chosen, "center": a.center,
         "admitted": eq, "admitted_alt_rule": eq_alt,
         "selected_alt_rule": chosen_alt, "pareto": front, "sweep": sweep,
         "configs": recs,
