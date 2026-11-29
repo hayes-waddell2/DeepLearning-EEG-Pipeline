@@ -17,22 +17,18 @@ no GPU.
 A rule whose answer changes with a margin the analyst picked is a weak result,
 so the margin sweep is part of the output rather than an afterthought.
 
-Input contract. Two JSON files, each an object keyed by configuration name:
-
-    scores.json   {"<name>": {"mean": float, "sd": float, "n": int,
-                              "params": int, "axis": str}, ...}
-    latency.json  {"<name>": {"per_recording_mean_s": float,
-                              "per_recording_sd_s": float}, ...}
-
-Both loaders tolerate a {"configs": {...}} or {"results": {...}} wrapper and
-fall back to alternative key spellings; run with --inspect to see what was
-parsed before trusting the result.
+Inputs. One or more ablation run files, each a flat JSON list of per-run
+records carrying at least `name`, `seed`, `n_parameters`, and the scoring
+metric. Runs are deduplicated by (name, seed), so overlapping sweeps can be
+passed together and the file with more seeds for a configuration wins. Plus
+one latency file as written by `measure_latency.py`, with a `records` list
+whose entries carry `name`, `axis`, `n_parameters`, and `timings`.
 
 Usage:
     python -m scripts.cost_aware_select \
-        --scores  runs/ablation/ablation_stats.json \
-        --latency runs/latency/latency_100.json \
-        --center  trial_0061 \
+        --runs    runs/ablation-small/runs_merged.json \
+                  runs/ablation-decision/merged5.json \
+        --latency runs/ablation-shape/latency_100_node.json \
         --out-dir runs/cost_aware
 """
 
@@ -53,45 +49,23 @@ DEFAULT_MARGIN = 0.01
 ## @brief Margins visited by the sweep.
 SWEEP = [round(0.002 * i, 3) for i in range(1, 16)]
 
-## @brief Score keys accepted, in order of preference.
-SCORE_KEYS = ("mean", "score_mean", "pauc_mean", "mean_score")
+## @brief Default scoring metric; selection used pAUC over TPR >= 0.90.
+DEFAULT_METRIC = "pauc_tpr0.9"
 
-## @brief Score standard-deviation keys accepted.
-SD_KEYS = ("sd", "std", "score_sd", "stdev")
-
-## @brief Cost keys accepted.
+## @brief Per-recording cost keys accepted inside a timings block.
 COST_KEYS = ("per_recording_mean_s", "per_recording_s", "seconds_per_recording")
 
-## @brief Cost standard-deviation keys accepted.
+## @brief Per-recording cost standard-deviation keys accepted.
 COST_SD_KEYS = ("per_recording_sd_s", "per_recording_std_s")
-
-## @brief Parameter-count keys accepted.
-PARAM_KEYS = ("params", "n_params", "parameter_count", "trainable_params")
-
-
-def unwrap(blob: Any) -> dict:
-    """
-    @brief Return the configuration mapping from a possibly wrapped document.
-
-    @param blob Parsed JSON document.
-    @return Mapping of configuration name to its record.
-    """
-    if isinstance(blob, dict):
-        for key in ("configs", "results", "stats", "entries"):
-            inner = blob.get(key)
-            if isinstance(inner, dict):
-                return inner
-        return blob
-    raise ValueError("expected a JSON object at the top level")
 
 
 def pick(record: dict, keys: tuple[str, ...]) -> Optional[float]:
     """
     @brief First present value among candidate keys.
 
-    @param record One configuration's record.
+    @param record Mapping to search.
     @param keys Candidate key names, most preferred first.
-    @return The value, or `None` if no key is present.
+    @return The value as a float, or `None` if no key is present.
     """
     for k in keys:
         if k in record and record[k] is not None:
@@ -99,49 +73,145 @@ def pick(record: dict, keys: tuple[str, ...]) -> Optional[float]:
     return None
 
 
-def load(scores_path: Path, latency_path: Path) -> dict[str, dict]:
+def load_runs(paths: list[Path], metric: str) -> dict[str, dict]:
+    """
+    @brief Group per-run records into per-configuration statistics.
+
+    @details
+    Runs are deduplicated by `(name, seed)` so that overlapping sweeps can be
+    passed together: the capacity sweep and the extra-seed decision runs share
+    several configurations, and a configuration with five seeds is a better
+    estimate than the same configuration with three. Later files win on a
+    collision, so pass the richer file last.
+
+    @param paths Ablation run files, each a flat list of run records.
+    @param metric Key holding the score, e.g. `pauc_tpr0.9`.
+    @return Mapping of configuration name to mean, sd, n, and parameter count.
+    """
+    by_key: dict[tuple[str, Any], dict] = {}
+    for path in paths:
+        runs = json.loads(path.read_text())
+        if not isinstance(runs, list):
+            raise ValueError(f"{path} is not a list of run records")
+        for r in runs:
+            if metric not in r or r[metric] is None:
+                continue
+            by_key[(r["name"], r.get("seed"))] = r
+
+    grouped: dict[str, list[dict]] = {}
+    for (name, _), r in by_key.items():
+        grouped.setdefault(name, []).append(r)
+
+    out: dict[str, dict] = {}
+    for name, rs in grouped.items():
+        vals = np.array([float(r[metric]) for r in rs], dtype=float)
+        params = {int(r["n_parameters"]) for r in rs if r.get("n_parameters")}
+        if len(params) > 1:
+            print(f"WARNING: {name} has inconsistent parameter counts {params}")
+        out[name] = {
+            "mean": float(vals.mean()),
+            "sd": float(vals.std(ddof=1)) if vals.size > 1 else None,
+            "n": int(vals.size),
+            "params": float(next(iter(params))) if params else None,
+            "seeds": sorted(r.get("seed") for r in rs),
+        }
+    return out
+
+
+def cost_from_timings(timings: Any, batch: Optional[int]) -> tuple[Optional[float],
+                                                                   Optional[float],
+                                                                   Optional[Any]]:
+    """
+    @brief Resolve one seconds-per-recording figure from a timings block.
+
+    @details
+    `measure_latency.py` records timings per batch size. Unless a batch is
+    named, the largest is used, since that is the throughput-oriented figure
+    and the one quoted for the deployment argument.
+
+    @param timings The record's `timings` value.
+    @param batch Batch size to select, or `None` for the largest.
+    @return Tuple `(seconds per recording, its sd, the batch used)`.
+    """
+    cands: list[tuple[Any, dict]] = []
+    if isinstance(timings, dict):
+        if any(str(k).startswith("per_recording") for k in timings):
+            cands = [(None, timings)]
+        else:
+            cands = [(k, v) for k, v in timings.items() if isinstance(v, dict)]
+    elif isinstance(timings, list):
+        cands = [(d.get("batch"), d) for d in timings if isinstance(d, dict)]
+    if not cands:
+        return None, None, None
+
+    def as_int(x: Any) -> int:
+        try:
+            return int(x)
+        except (TypeError, ValueError):
+            return -1
+
+    if batch is not None:
+        cands = [c for c in cands if as_int(c[0]) == batch] or cands
+    key, block = max(cands, key=lambda c: as_int(c[0]))
+    return pick(block, COST_KEYS), pick(block, COST_SD_KEYS), key
+
+
+def load_latency(path: Path, batch: Optional[int]) -> tuple[dict[str, dict], dict]:
+    """
+    @brief Read per-configuration inference cost.
+
+    @param path Latency JSON from `measure_latency.py`.
+    @param batch Batch size to select, or `None` for the largest.
+    @return Tuple `(mapping of name to cost record, file-level metadata)`.
+    """
+    blob = json.loads(path.read_text())
+    recs = blob.get("records", blob)
+    out: dict[str, dict] = {}
+    used: set = set()
+    for r in recs if isinstance(recs, list) else recs.values():
+        c, sd, k = cost_from_timings(r.get("timings"), batch)
+        if c is None:
+            continue
+        used.add(k)
+        out[r["name"]] = {"cost": c, "cost_sd": sd, "axis": r.get("axis", ""),
+                          "params": r.get("n_parameters")}
+    meta = {k: blob.get(k) for k in
+            ("segments_per_recording", "threads", "repeats", "machine", "torch")}
+    meta["batch_used"] = sorted(used, key=str)
+    return out, meta
+
+
+def load(run_paths: list[Path], latency_path: Path, metric: str,
+         batch: Optional[int]) -> tuple[dict[str, dict], dict]:
     """
     @brief Join scores and costs on configuration name.
 
-    @details
-    A configuration missing from either file is dropped and counted, because a
-    point with no cost cannot enter a cost-aware rule and silently treating it
-    as free would be worse than excluding it.
-
-    @param scores_path Ablation statistics JSON.
-    @param latency_path Latency profiler JSON.
-    @return Mapping of name to a record with score, sd, n, params, and cost.
+    @param run_paths Ablation run files.
+    @param latency_path Latency JSON.
+    @param metric Scoring metric key.
+    @param batch Batch size for the cost figure.
+    @return Tuple `(joined records, latency metadata)`.
     """
-    sc = unwrap(json.loads(scores_path.read_text()))
-    lat = unwrap(json.loads(latency_path.read_text()))
+    sc = load_runs(run_paths, metric)
+    lat, meta = load_latency(latency_path, batch)
 
     joined: dict[str, dict] = {}
     dropped: list[str] = []
     for name, rec in sc.items():
-        if not isinstance(rec, dict):
-            continue
-        mean = pick(rec, SCORE_KEYS)
-        if mean is None or name not in lat or not isinstance(lat[name], dict):
+        if name not in lat:
             dropped.append(name)
             continue
-        cost = pick(lat[name], COST_KEYS)
-        if cost is None:
-            dropped.append(name)
-            continue
-        joined[name] = {
-            "mean": mean,
-            "sd": pick(rec, SD_KEYS),
-            "n": int(rec.get("n", 0) or 0),
-            "params": pick(rec, PARAM_KEYS),
-            "axis": rec.get("axis", ""),
-            "cost": cost,
-            "cost_sd": pick(lat[name], COST_SD_KEYS),
-        }
+        joined[name] = {**rec, "cost": lat[name]["cost"],
+                        "cost_sd": lat[name]["cost_sd"],
+                        "axis": lat[name]["axis"],
+                        "params": rec["params"] or lat[name]["params"]}
+    only_lat = sorted(set(lat) - set(sc))
     if dropped:
-        print(f"Dropped {len(dropped)} configuration(s) with no joinable cost:")
-        for d in sorted(dropped):
-            print(f"  {d}")
-    return joined
+        print(f"Dropped {len(dropped)} scored configuration(s) with no cost: "
+              f"{', '.join(sorted(dropped))}")
+    if only_lat:
+        print(f"Timed but not scored ({len(only_lat)}): {', '.join(only_lat)}")
+    return joined, meta
 
 
 def pooled_sd(recs: dict[str, dict]) -> tuple[float, int]:
@@ -321,9 +391,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     @return Process exit code.
     """
     p = argparse.ArgumentParser(description="Cost-aware configuration selection.")
-    p.add_argument("--scores", required=True, type=Path)
+    p.add_argument("--runs", required=True, type=Path, nargs="+",
+                   help="Ablation run files; later files win on (name, seed)")
     p.add_argument("--latency", required=True, type=Path)
-    p.add_argument("--center", default=None, help="Search-selected configuration")
+    p.add_argument("--metric", default=DEFAULT_METRIC)
+    p.add_argument("--batch", type=int, default=None,
+                   help="Batch size for the cost figure; default is the largest")
+    p.add_argument("--center", default="center",
+                   help="Search-selected configuration")
     p.add_argument("--margin", type=float, default=DEFAULT_MARGIN)
     p.add_argument("--rule", choices=("band", "tost"), default="band",
                    help="band: within margin of the best mean (descriptive). "
@@ -333,20 +408,24 @@ def main(argv: Optional[list[str]] = None) -> int:
                    help="Print the joined table and exit")
     a = p.parse_args(argv)
 
-    recs = load(a.scores, a.latency)
+    recs, meta = load(a.runs, a.latency, a.metric, a.batch)
     if not recs:
         print("No configurations joined; check the input contract in the docstring.")
         return 1
 
+    print(f"Latency: {meta.get('segments_per_recording')} segments/recording, "
+          f"threads={meta.get('threads')}, repeats={meta.get('repeats')}, "
+          f"batch={meta.get('batch_used')}")
+
     if a.inspect:
-        print(f"\n{'configuration':<24}{'score':>9}{'sd':>8}{'n':>4}"
-              f"{'params':>11}{'s/rec':>9}")
+        print(f"\n{'configuration':<20}{'score':>8}{'sd':>8}{'n':>4}"
+              f"{'params':>11}{'s/rec':>9}  seeds")
         for n in sorted(recs, key=lambda k: recs[k]["cost"]):
             r = recs[n]
             sd = f"{r['sd']:.3f}" if r["sd"] is not None else "--"
             pr = f"{int(r['params']):,}" if r["params"] else "--"
-            print(f"{n:<24}{r['mean']:>9.3f}{sd:>8}{r['n']:>4}{pr:>11}"
-                  f"{r['cost']:>9.3f}")
+            print(f"{n:<20}{r['mean']:>8.3f}{sd:>8}{r['n']:>4}{pr:>11}"
+                  f"{r['cost']:>9.3f}  {r.get('seeds')}")
         return 0
 
     sd_p, df = pooled_sd(recs)
@@ -412,7 +491,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     out = {
         "pooled_sd": sd_p, "df": df, "margin": a.margin,
-        "rule": a.rule, "best": best, "selected": chosen, "center": a.center,
+        "metric": a.metric, "latency_meta": meta, "rule": a.rule, "best": best, "selected": chosen, "center": a.center,
         "admitted": eq, "admitted_alt_rule": eq_alt,
         "selected_alt_rule": chosen_alt, "pareto": front, "sweep": sweep,
         "configs": recs,
