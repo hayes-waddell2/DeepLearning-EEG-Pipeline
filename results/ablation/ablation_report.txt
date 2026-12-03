@@ -1,0 +1,56 @@
+====================================================================================
+VALIDITY CHECK
+Spearman(parameters, best_check) = +0.356 over 19 points
+  best_check spans 3.2 to 5.8
+  PASS: no systematic relationship; the arms measure capacity.
+
+Pooled within-point sd: 0.0103 on 75 df
+Failed runs: {'conv_depth_4': 5}
+
+CENTRE AS A LOCAL OPTIMUM
+  9 of 12 single-axis moves scored below the selected configuration (sign test p = 0.1460)
+  exception: conv_depth_2 at 0.7865 (sd 0.0090 vs centre 0.0144)
+  exception: lstm_layers_3 at 0.7852 (sd 0.0091 vs centre 0.0144)
+  exception: conv_width_1.5 at 0.7846 (sd 0.0067 vs centre 0.0144)
+
+PER POINT, by distance from the selected configuration
+  point                    params     pauc      sd    delta  in sd  spec@.95    min
+  conv_depth_2            256,833   0.7865  0.0090  +0.0029    0.3    0.6350    9.3
+  lstm_layers_3           345,825   0.7852  0.0091  +0.0016    0.2    0.6292   12.1
+  conv_width_1.5          325,137   0.7846  0.0067  +0.0009    0.1    0.6044   10.3
+  small_2                  65,457   0.7843  0.0081  +0.0007    0.1    0.6234    8.6
+  center                  246,497   0.7837  0.0144  +0.0000    0.0    0.6182   10.2
+  conv_width_0.25         161,177   0.7826  0.0229  -0.0010   -0.1    0.6350   10.7
+  lstm_hidden_32          110,305   0.7824  0.0088  -0.0012   -0.1    0.6190    8.9
+  conv_width_0.5          185,265   0.7821  0.0046  -0.0016   -0.2    0.6285    9.3
+  tiny_3                   47,449   0.7816  0.0119  -0.0021   -0.2    0.6365    8.5
+  conv_width_2.0          421,185   0.7814  0.0084  -0.0022   -0.2    0.6350   10.0
+  small_1                  30,129   0.7789  0.0102  -0.0048   -0.5    0.6080    8.2
+  lstm_hidden_128         715,489   0.7780  0.0087  -0.0056   -0.5    0.6161    9.6
+  lstm_layers_1           147,169   0.7766  0.0080  -0.0071   -0.7    0.6015    9.4
+  tiny_2                    7,705   0.7758  0.0106  -0.0078   -0.8    0.6088    9.0
+  lstm_hidden_256       2,439,905   0.7752  0.0083  -0.0085   -0.8    0.6066   17.7
+  conv_width_0.75         213,705   0.7744  0.0065  -0.0092   -0.9    0.6080    9.2
+  mid_gap                 826,897   0.7711  0.0105  -0.0126   -1.2    0.5931    7.5
+  lstm_hidden_16           66,785   0.7707  0.0051  -0.0129   -1.3    0.6139    9.1
+  tiny_1                   11,929   0.7655  0.0096  -0.0181   -1.8    0.6095    7.6
+
+INDISTINGUISHABLE FROM THE SELECTED MODEL (within one pooled sd), smallest first
+       7,705  tiny_2               0.7758
+      30,129  small_1              0.7789
+      47,449  tiny_3               0.7816
+      65,457  small_2              0.7843
+     110,305  lstm_hidden_32       0.7824
+     147,169  lstm_layers_1        0.7766
+     161,177  conv_width_0.25      0.7826
+     185,265  conv_width_0.5       0.7821
+     213,705  conv_width_0.75      0.7744
+     246,497  center               0.7837
+     256,833  conv_depth_2         0.7865
+     325,137  conv_width_1.5       0.7846
+     345,825  lstm_layers_3        0.7852
+     421,185  conv_width_2.0       0.7814
+     715,489  lstm_hidden_128      0.7780
+   2,439,905  lstm_hidden_256      0.7752
+
+  Smallest indistinguishable architecture: tiny_2 at 7,705 parameters, 32.0x smaller than the selected one.
