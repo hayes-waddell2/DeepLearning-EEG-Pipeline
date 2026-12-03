@@ -396,7 +396,13 @@ def _center_level(spec: dict, axis: str) -> Any:
 
 
 def figure_frontier(
-    stats, psd: float, latency: Optional[dict], out: Path, center: str = "center"
+    stats,
+    psd: float,
+    latency: Optional[dict],
+    out: Path,
+    center: str = "center",
+    selected: Optional[str] = None,
+    margin: Optional[float] = None,
 ) -> None:
     """
     @brief Cost against performance: parameters, and seconds when measured.
@@ -409,6 +415,12 @@ def figure_frontier(
     """
     usable = {k: v for k, v in stats.items() if v.get("n", 0) > 0}
     cm = stats[center]["mean"]
+    mark = selected or center
+    if margin is not None:
+        best = max(s["mean"] for s in usable.values())
+        band_lo, band_hi = best - margin, best
+    else:
+        band_lo, band_hi = cm - psd, cm + psd
 
     lat = {}
     if latency:
@@ -429,12 +441,12 @@ def figure_frontier(
         panels.append((None, "Seconds per recording on CPU (log scale)", True))
 
     for ax, (field, xlabel, logx) in zip(axs, panels):
-        ax.axhspan(cm - psd, cm + psd, color=FAINT, zorder=0)
+        ax.axhspan(band_lo, band_hi, color=FAINT, zorder=0)
         for k, s in usable.items():
             x = s["n_parameters"] if field else lat.get(k)
             if not x:
                 continue
-            is_c = k == center
+            is_c = k == mark
             ax.errorbar(
                 x,
                 s["mean"],
@@ -468,15 +480,24 @@ def figure_frontier(
         ax.tick_params(colors=GREY, labelsize=9)
 
     axs[0].set_ylabel("Partial AUC over TPR $\\geq$ 0.90", fontsize=10, color=INK)
-    cx = stats[center]["n_parameters"]
+    cx = stats[mark]["n_parameters"]
     axs[0].annotate(
         "selected",
-        (cx, cm),
+        (cx, stats[mark]["mean"]),
         textcoords="offset points",
         xytext=(10, 6),
         fontsize=9.5,
         color=SEL,
         weight="bold",
+    )
+
+    ns = sorted({s["n"] for s in usable.values()})
+    seed_word = f"{ns[0]} seeds" if len(ns) == 1 else f"{min(ns)}-{max(ns)} seeds"
+    band_text = (
+        f"The shaded band is within {margin:g} pAUC of the best configuration."
+        if margin is not None
+        else "The shaded band is the selected configuration $\\pm$ the pooled "
+        "standard deviation."
     )
 
     title = (
@@ -488,8 +509,8 @@ def figure_frontier(
     fig.text(
         0.02,
         0.915,
-        "Each point is one architecture at three seeds; bars are one standard deviation.\n"
-        "The shaded band is the selected configuration $\\pm$ the pooled standard deviation.",
+        f"Each point is one architecture at {seed_word}; bars are one "
+        f"standard deviation.\n{band_text}",
         fontsize=9.5,
         color=GREY,
         ha="left",
@@ -596,6 +617,17 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     p.add_argument("--out-dir", default="results/ablation")
     p.add_argument("--center", default="center", help="Name of the reference point")
     p.add_argument(
+        "--selected",
+        default=None,
+        help="Point to mark as selected; defaults to --center",
+    )
+    p.add_argument(
+        "--margin",
+        type=float,
+        default=None,
+        help="Shade the cost-aware admission band, best minus margin to best",
+    )
+    p.add_argument(
         "--strict",
         action="store_true",
         help="Exit non-zero if the validity check fails",
@@ -629,7 +661,15 @@ def main(argv: Optional[list[str]] = None) -> int:
     latency = json.loads(Path(a.latency).read_text()) if a.latency else None
 
     figure_axes(stats, spec, psd, out_dir / "ablation_axes.png", a.center)
-    figure_frontier(stats, psd, latency, out_dir / "ablation_frontier.png", a.center)
+    figure_frontier(
+        stats,
+        psd,
+        latency,
+        out_dir / "ablation_frontier.png",
+        a.center,
+        a.selected,
+        a.margin,
+    )
     report(stats, spec, psd, df, ok, msgs, sgn, out_dir)
 
     print(f"\nWrote {out_dir / 'ablation_axes.png'}")
