@@ -47,6 +47,18 @@ from scipy import stats
 ## @brief Equivalence margin used for the seed validation, reused here.
 DEFAULT_MARGIN = 0.01
 
+## @brief Score given up to halve the latency, in metric units.
+DEFAULT_A = 0.004
+
+## @brief Score given up to halve the parameter count, in metric units.
+DEFAULT_B = 0.002
+
+## @brief Reference latency in milliseconds per recording.
+DEFAULT_L0 = 2000.0
+
+## @brief Reference parameter count.
+DEFAULT_P0 = 500_000.0
+
 ## @brief Margins visited by the sweep.
 SWEEP = [round(0.002 * i, 3) for i in range(1, 16)]
 
@@ -291,6 +303,100 @@ def equivalent(
     return (d + margin) / se > t_crit and (margin - d) / se > t_crit
 
 
+def objective(
+    recs: dict[str, dict], a: float, b: float, l0: float, p0: float
+) -> dict[str, float]:
+    r"""
+    @brief Complexity-aware objective, score minus a penalty on cost.
+
+    @details
+    \f$J = m - a\log_2(L/L_0) - b\log_2(P/P_0)\f$, where \f$m\f$ is the
+    score, \f$L\f$ the latency in milliseconds per recording and \f$P\f$ the
+    parameter count. Because the penalty is logarithmic, halving a cost
+    changes \f$J\f$ by exactly the corresponding coefficient, so \f$a\f$ and
+    \f$b\f$ read directly as "the score I will give up to halve this".
+
+    The reference values \f$L_0\f$ and \f$P_0\f$ shift every configuration by
+    the same constant and therefore cannot change the ranking; they exist only
+    to keep the printed numbers near the score's own scale.
+
+    Unlike the band rule, this never refers to the best score, so it does not
+    inherit the optimism in a maximum taken over noisy estimates.
+
+    @param recs Joined records.
+    @param a Score traded for halving latency.
+    @param b Score traded for halving the parameter count.
+    @param l0 Reference latency in milliseconds.
+    @param p0 Reference parameter count.
+    @return Mapping of configuration name to its objective value.
+    """
+    out: dict[str, float] = {}
+    for name, r in recs.items():
+        if not r.get("params"):
+            continue
+        lat_ms = r["cost"] * 1000.0
+        out[name] = (
+            r["mean"]
+            - a * math.log2(lat_ms / l0)
+            - b * math.log2(r["params"] / p0)
+        )
+    return out
+
+
+def objective_table(
+    recs: dict[str, dict], sd_p: float, dials: dict, boot: int, rng_seed: int = 0
+) -> dict:
+    """
+    @brief Rank by the objective and attach the uncertainty the ranking hides.
+
+    @details
+    The penalty terms are fixed per configuration, so the seed spread in the
+    score carries straight into J; the parameter count is exact and the
+    latency contributes a term small enough to be dominated by the score but
+    cheap enough to include. Comparing two configurations uses the pooled
+    standard deviation rather than either one's own, for the same reason the
+    capacity ablation did: four or five seeds give an unreliable individual
+    variance.
+
+    A point estimate of J says which configuration won without saying whether
+    it would win again. The bootstrap answers that directly: draw each score
+    from its sampling distribution, recompute J, and count how often each
+    configuration comes out on top. A rule whose winner holds in 40% of draws
+    is a different claim from one that holds in 95%.
+
+    @param recs Joined records.
+    @param sd_p Pooled within-configuration standard deviation.
+    @param dials Mapping with `a`, `b`, `l0` and `p0`.
+    @param boot Bootstrap draws; 0 disables.
+    @param rng_seed Seed for the bootstrap, so the report is reproducible.
+    @return Mapping with the ranking, per-point values and win frequencies.
+    """
+    j = objective(recs, dials["a"], dials["b"], dials["l0"], dials["p0"])
+    names = sorted(j, key=lambda n: -j[n])
+
+    sd_j: dict[str, float] = {}
+    for n in names:
+        r = recs[n]
+        lat_var = 0.0
+        if r.get("cost_sd"):
+            lat_var = (dials["a"] * r["cost_sd"] / (r["cost"] * math.log(2.0))) ** 2
+        sd_j[n] = math.sqrt(sd_p**2 + lat_var)
+
+    wins: dict[str, int] = {n: 0 for n in names}
+    if boot > 0:
+        rng = np.random.default_rng(rng_seed)
+        order = list(names)
+        base = np.array([j[n] for n in order])
+        se = np.array([sd_p / math.sqrt(max(recs[n]["n"], 1)) for n in order])
+        draws = base + rng.normal(0.0, 1.0, size=(boot, len(order))) * se
+        idx = draws.argmax(axis=1)
+        for i in idx:
+            wins[order[i]] += 1
+
+    return {"J": j, "sd_J": sd_j, "ranked": names,
+            "win_rate": {n: wins[n] / boot for n in names} if boot else None}
+
+
 def pareto(recs: dict[str, dict]) -> list[str]:
     """
     @brief Names on the score-versus-cost Pareto frontier.
@@ -313,7 +419,7 @@ def pareto(recs: dict[str, dict]) -> list[str]:
 
 
 def select(
-    recs: dict[str, dict], sd_p: float, df: int, margin: float, rule: str = "band"
+    recs: dict[str, dict], sd_p: float, df: int, margin, rule: str = "band"
 ) -> tuple[str, str, list[str]]:
     """
     @brief Apply the cost-aware rule at one margin.
@@ -336,11 +442,16 @@ def select(
     @param recs Joined records.
     @param sd_p Pooled standard deviation.
     @param df Degrees of freedom.
-    @param margin Equivalence margin, in pAUC units.
-    @param rule Either `band` or `tost`.
+    @param margin Equivalence margin in metric units, or, for the `objective`
+                  rule, a mapping with keys `a`, `b`, `l0` and `p0`.
+    @param rule One of `band`, `tost` or `objective`.
     @return Tuple `(best by score, cheapest admitted, all admitted names)`.
     """
     best = max(recs, key=lambda n: recs[n]["mean"])
+    if rule == "objective":
+        j = objective(recs, margin["a"], margin["b"], margin["l0"], margin["p0"])
+        ranked = sorted(j, key=lambda n: -j[n])
+        return best, ranked[0], ranked
     if rule == "tost":
         adm = [n for n in recs if equivalent(recs[best], recs[n], sd_p, df, margin)]
     else:
@@ -416,7 +527,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     p.add_argument("--runs", required=True, type=Path, nargs="+",
                    help="Ablation run files; later files win on (name, seed)")
     p.add_argument("--latency", required=True, type=Path)
-    p.add_argument("--metric", default=DEFAULT_METRIC)
+    p.add_argument("--metric", nargs="+", default=[DEFAULT_METRIC],
+                   help="Scoring metric(s). The first is primary; under the "
+                        "objective rule every one listed gets its own table")
+    p.add_argument("--boot", type=int, default=10000,
+                   help="Draws for the selection-stability bootstrap")
     p.add_argument("--batch", type=int, default=1,
                    help="Batch size for the cost figure (default 1)")
     p.add_argument("--threads", type=int, default=1,
@@ -424,15 +539,25 @@ def main(argv: Optional[list[str]] = None) -> int:
     p.add_argument("--center", default="center",
                    help="Search-selected configuration")
     p.add_argument("--margin", type=float, default=DEFAULT_MARGIN)
-    p.add_argument("--rule", choices=("band", "tost"), default="band",
+    p.add_argument("--a", type=float, default=DEFAULT_A,
+                   help="Score given up to halve latency (objective rule)")
+    p.add_argument("--b", type=float, default=DEFAULT_B,
+                   help="Score given up to halve parameters (objective rule)")
+    p.add_argument("--l0", type=float, default=DEFAULT_L0,
+                   help="Reference latency in ms; does not affect the ranking")
+    p.add_argument("--p0", type=float, default=DEFAULT_P0,
+                   help="Reference parameter count; does not affect the ranking")
+    p.add_argument("--rule", choices=("band", "tost", "objective"), default="band",
                    help="band: within margin of the best mean (descriptive). "
-                        "tost: two one-sided tests (inferential, needs seeds)")
+                        "tost: two one-sided tests (inferential, needs seeds). "
+                        "objective: maximise score minus a log penalty on cost")
     p.add_argument("--out-dir", type=Path, default=Path("runs/cost_aware"))
     p.add_argument("--inspect", action="store_true",
                    help="Print the joined table and exit")
     a = p.parse_args(argv)
 
-    recs, meta = load(a.runs, a.latency, a.metric, a.threads, a.batch)
+    primary = a.metric[0]
+    recs, meta = load(a.runs, a.latency, primary, a.threads, a.batch)
     if not recs:
         print("No configurations joined; check the input contract in the docstring.")
         return 1
@@ -453,9 +578,14 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 0
 
     sd_p, df = pooled_sd(recs)
-    best, chosen, eq = select(recs, sd_p, df, a.margin, a.rule)
-    _, chosen_alt, eq_alt = select(
-        recs, sd_p, df, a.margin, "tost" if a.rule == "band" else "band")
+    dials = {"a": a.a, "b": a.b, "l0": a.l0, "p0": a.p0}
+    arg = dials if a.rule == "objective" else a.margin
+    best, chosen, eq = select(recs, sd_p, df, arg, a.rule)
+    if a.rule == "objective":
+        chosen_alt, eq_alt, alt = None, [], None
+    else:
+        alt = "tost" if a.rule == "band" else "band"
+        _, chosen_alt, eq_alt = select(recs, sd_p, df, a.margin, alt)
     front = pareto(recs)
 
     a.out_dir.mkdir(parents=True, exist_ok=True)
@@ -463,7 +593,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     print("=" * 72)
     print(f"Configurations joined: {len(recs)}")
     print(f"Pooled sd: {sd_p:.4f} on {df} df")
-    print(f"Margin: {a.margin}   Rule: {a.rule}")
+    if a.rule == "objective":
+        print(f"Rule: objective   a={a.a} per halving of latency, "
+              f"b={a.b} per halving of parameters")
+        print(f"Reference: L0={a.l0:g} ms, P0={a.p0:g} parameters "
+              f"(constant shift; cannot change the ranking)")
+    else:
+        print(f"Margin: {a.margin}   Rule: {a.rule}")
     print("=" * 72)
 
     def line(tag: str, name: str) -> None:
@@ -482,13 +618,58 @@ def main(argv: Optional[list[str]] = None) -> int:
               + (f", {c['params'] / s['params']:.1f}x fewer parameters"
                  if c["params"] and s["params"] else ""))
 
-    alt = "tost" if a.rule == "band" else "band"
-    print(f"\nAdmitted under '{a.rule}' ({len(eq)}):")
-    for n in eq:
-        print(f"  {n:<22}{recs[n]['mean']:.3f}  {recs[n]['cost']:.3f} s")
-    print(f"\nAdmitted under '{alt}' ({len(eq_alt)}): "
-          f"would select {chosen_alt}")
-    if alt == "tost" and len(eq_alt) <= 1:
+    obj_out = {}
+    if a.rule == "objective":
+        for mname in a.metric:
+            recs_m, _ = load(a.runs, a.latency, mname, a.threads, a.batch)
+            sd_m, df_m = pooled_sd(recs_m)
+            tab = objective_table(recs_m, sd_m, dials, a.boot)
+            obj_out[mname] = {**tab, "pooled_sd": sd_m, "df": df_m}
+
+            print(f"\n--- {mname}: pooled sd {sd_m:.4f} on {df_m} df ---")
+            print(f"  {'configuration':<20}{'J':>8}{'+/-':>7}{'score':>8}"
+                  f"{'s/rec':>9}{'params':>11}{'wins':>7}")
+            for n in tab["ranked"][:8]:
+                pr = f"{int(recs_m[n]['params']):,}" if recs_m[n]["params"] else "--"
+                wr = tab["win_rate"][n] if tab["win_rate"] else float("nan")
+                print(f"  {n:<20}{tab['J'][n]:>8.4f}{tab['sd_J'][n]:>7.4f}"
+                      f"{recs_m[n]['mean']:>8.4f}{recs_m[n]['cost']:>9.3f}"
+                      f"{pr:>11}{wr:>6.0%}")
+            if len(tab["ranked"]) > 8:
+                print(f"  ... {len(tab['ranked']) - 8} more")
+
+            top = tab["ranked"][0]
+            if len(tab["ranked"]) > 1:
+                second = tab["ranked"][1]
+                gap = tab["J"][top] - tab["J"][second]
+                se = sd_m * math.sqrt(
+                    1.0 / max(recs_m[top]["n"], 1) + 1.0 / max(recs_m[second]["n"], 1)
+                )
+                print(f"\n  Winner {top} leads {second} by {gap:+.4f} J, "
+                      f"against a standard error of {se:.4f} on that difference.")
+                if gap < se:
+                    print("  The lead is inside the noise: the ranking at the top "
+                          "is not resolved by this many seeds.")
+            if tab["win_rate"]:
+                print(f"  {top} wins {tab['win_rate'][top]:.0%} of "
+                      f"{a.boot:,} bootstrap draws.")
+
+        picks = {m: obj_out[m]["ranked"][0] for m in a.metric}
+        if len(set(picks.values())) > 1:
+            print("\n  The metrics disagree: " +
+                  ", ".join(f"{m} picks {c}" for m, c in picks.items()) +
+                  ".\n  The choice of metric is doing as much work as the "
+                  "exchange rate.")
+        elif len(picks) > 1:
+            print(f"\n  Both metrics pick {next(iter(picks.values()))}.")
+    alt_block = a.rule != "objective"
+    if alt_block:
+        print(f"\nAdmitted under '{a.rule}' ({len(eq)}):")
+        for n in eq:
+            print(f"  {n:<22}{recs[n]['mean']:.3f}  {recs[n]['cost']:.3f} s")
+        print(f"\nAdmitted under '{alt}' ({len(eq_alt)}): "
+              f"would select {chosen_alt}")
+    if alt_block and alt == "tost" and len(eq_alt) <= 1:
         se = sd_p * math.sqrt(2.0 / max(recs[best]["n"], 1))
         print("  Two one-sided tests admit nothing beyond the best. With "
               f"{recs[best]['n']} seeds the standard error of a difference is "
@@ -500,22 +681,41 @@ def main(argv: Optional[list[str]] = None) -> int:
     for n in front:
         print(f"  {n:<22}{recs[n]['mean']:.3f}  {recs[n]['cost']:.3f} s")
 
-    print("\nMargin sweep")
-    print(f"{'margin':>8}{'selected':>24}{'score':>9}{'s/rec':>9}{'n equiv':>9}")
     sweep = []
-    for m in SWEEP:
-        _, ch, e = select(recs, sd_p, df, m, a.rule)
-        sweep.append({"margin": m, "selected": ch, "score": recs[ch]["mean"],
-                      "cost": recs[ch]["cost"], "n_equivalent": len(e)})
-        print(f"{m:>8.3f}{ch:>24}{recs[ch]['mean']:>9.3f}"
-              f"{recs[ch]['cost']:>9.3f}{len(e):>9}")
+    if a.rule == "objective":
+        # Both dials scale together: lambda = 0 is selection on score alone,
+        # lambda = 1 the professor's stated exchange rate. Where the winner
+        # changes is where the decision actually turns on the dial.
+        print("\nExchange-rate sweep (a and b scaled together)")
+        print(f"{'lambda':>8}{'a':>8}{'b':>8}{'selected':>22}"
+              f"{'score':>9}{'s/rec':>9}")
+        for lam in [0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]:
+            d = {"a": a.a * lam, "b": a.b * lam, "l0": a.l0, "p0": a.p0}
+            _, ch, _ = select(recs, sd_p, df, d, "objective")
+            sweep.append({"lambda": lam, "a": d["a"], "b": d["b"],
+                          "selected": ch, "score": recs[ch]["mean"],
+                          "cost": recs[ch]["cost"]})
+            print(f"{lam:>8.2f}{d['a']:>8.4f}{d['b']:>8.4f}{ch:>22}"
+                  f"{recs[ch]['mean']:>9.3f}{recs[ch]['cost']:>9.3f}")
+    else:
+        print("\nMargin sweep")
+        print(f"{'margin':>8}{'selected':>24}{'score':>9}{'s/rec':>9}{'n equiv':>9}")
+        for m in SWEEP:
+            _, ch, e = select(recs, sd_p, df, m, a.rule)
+            sweep.append({"margin": m, "selected": ch, "score": recs[ch]["mean"],
+                          "cost": recs[ch]["cost"], "n_equivalent": len(e)})
+            print(f"{m:>8.3f}{ch:>24}{recs[ch]['mean']:>9.3f}"
+                  f"{recs[ch]['cost']:>9.3f}{len(e):>9}")
 
     stable = len({s["selected"] for s in sweep})
     print(f"\nDistinct selections across the sweep: {stable}")
 
     out = {
         "pooled_sd": sd_p, "df": df, "margin": a.margin,
-        "metric": a.metric, "latency_meta": meta, "rule": a.rule,
+        "metric": primary, "metrics": a.metric,
+        "latency_meta": meta, "rule": a.rule,
+        "dials": dials if a.rule == "objective" else None,
+        "objective": obj_out or None,
         "best": best, "selected": chosen, "center": a.center,
         "admitted": eq, "admitted_alt_rule": eq_alt,
         "selected_alt_rule": chosen_alt, "pareto": front, "sweep": sweep,
