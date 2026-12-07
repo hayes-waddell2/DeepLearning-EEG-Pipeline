@@ -397,6 +397,52 @@ def objective_table(
             "win_rate": {n: wins[n] / boot for n in names} if boot else None}
 
 
+def breakeven(recs: dict[str, dict], dials: dict, ref: str) -> dict[str, float]:
+    r"""
+    @brief Exchange rate at which each configuration overtakes the reference.
+
+    @details
+    Choosing `a` and `b` outright reports a winner that is really a property of
+    the numbers chosen. The inverse question avoids that: holding the ratio
+    between the two dials fixed, at what multiple of the stated rate does a
+    cheaper configuration draw level with the reference?
+
+    Writing \f$\lambda\f$ for that multiple, two configurations tie when
+
+    \f[ m_{ref} - m_i = \lambda\,[\,a_0(\Lambda_{ref}-\Lambda_i)
+                                 + b_0(\Pi_{ref}-\Pi_i)\,] \f]
+
+    with \f$\Lambda = \log_2(L/L_0)\f$ and \f$\Pi = \log_2(P/P_0)\f$. A
+    small \f$\lambda\f$ means the cheaper model wins under almost any view of
+    cost; a large one means preferring it requires valuing cost implausibly
+    highly. The reader can then apply their own judgement instead of
+    inheriting ours.
+
+    @param recs Joined records.
+    @param dials Mapping with `a`, `b`, `l0` and `p0`, giving the unit rate.
+    @param ref Configuration to compare against.
+    @return Mapping of name to its break-even multiple, omitting points that
+            never overtake the reference.
+    """
+    if ref not in recs or not recs[ref].get("params"):
+        return {}
+    a0, b0 = dials["a"], dials["b"]
+    lr = math.log2(recs[ref]["cost"] * 1000.0 / dials["l0"])
+    pr = math.log2(recs[ref]["params"] / dials["p0"])
+
+    out: dict[str, float] = {}
+    for n, r in recs.items():
+        if n == ref or not r.get("params"):
+            continue
+        den = (a0 * (lr - math.log2(r["cost"] * 1000.0 / dials["l0"]))
+               + b0 * (pr - math.log2(r["params"] / dials["p0"])))
+        if den <= 0:
+            continue
+        lam = (recs[ref]["mean"] - r["mean"]) / den
+        out[n] = max(lam, 0.0)
+    return out
+
+
 def pareto(recs: dict[str, dict]) -> list[str]:
     """
     @brief Names on the score-versus-cost Pareto frontier.
@@ -653,6 +699,19 @@ def main(argv: Optional[list[str]] = None) -> int:
             if tab["win_rate"]:
                 print(f"  {top} wins {tab['win_rate'][top]:.0%} of "
                       f"{a.boot:,} bootstrap draws.")
+
+            ref = a.center if a.center in recs_m else tab["ranked"][0]
+            be = breakeven(recs_m, dials, ref)
+            if be:
+                print(f"\n  Break-even against {ref}, as a multiple of "
+                      f"a={dials['a']:g} / b={dials['b']:g}:")
+                for n in sorted(be, key=lambda k: be[k])[:5]:
+                    lam = be[n]
+                    print(f"    {n:<20}lambda {lam:5.2f}  "
+                          f"(a={dials['a'] * lam:.4f}, b={dials['b'] * lam:.4f})"
+                          + ("  already ahead" if lam == 0.0 else ""))
+                obj_out[mname]["breakeven"] = be
+                obj_out[mname]["breakeven_ref"] = ref
 
         picks = {m: obj_out[m]["ranked"][0] for m in a.metric}
         if len(set(picks.values())) > 1:
