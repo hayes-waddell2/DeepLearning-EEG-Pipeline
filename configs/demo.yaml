@@ -1,5 +1,17 @@
 # configs/demo.yaml
-# Fast end-to-end smoke run on the synthetic sample data.
+# End-to-end demonstration run on synthetic data, CPU only.
+#
+# This config runs the deployed configuration -- tiny_2, the architecture
+# chosen by the cost-aware objective -- over the whole pipeline: raw EDF,
+# preprocessing, training, held-out prediction, metrics. Nothing here touches
+# the TUH corpus or the cluster.
+#
+# The synthetic classes are deliberately separable, so the metrics this run
+# prints are a check that the pipeline works end to end, not a classification
+# result. The architecture, the preprocessing and the evaluation protocol are
+# the real ones.
+#
+#   bash scripts/run_demo.sh
 
 data:
   train_manifest: data/processed/train_manifest.csv
@@ -12,15 +24,32 @@ loader:
   val_frac: 0.2
   max_epochs_per_recording: 20
   num_workers: 2
+  normalize: zscore
   seed: 42
 
+# tiny_2, verbatim from configs/ablation_full5.json: 8/16/32 convolution
+# channels, a single unidirectional LSTM of width 16. 7,705 parameters.
+model:
+  conv_channels: [8, 16, 32]
+  pool_sizes: [4, 2, 2]
+  conv_dropout: 0.06833770752158194
+  lstm_hidden: 16
+  lstm_layers: 1
+  lstm_bidirectional: false
+  lstm_dropout: 0.3899726212809172
+  head_hidden: 64
+  head_dropout: 0.0792873966634228
+
 train:
-  num_epochs: 2
-  lr: 1.0e-3
-  weight_decay: 1.0e-4
+  num_epochs: 4
+  lr: 0.002070212608238921
+  pos_weight: 1.2517970214422354
+  weight_decay: 2.388470451335015e-05
   grad_clip: 1.0
-  use_amp: true
-  device: auto
+  aggregator: mean
+  select_metric: segment_auc
+  use_amp: false          # no accelerator; fp32 on CPU
+  device: cpu
   output_dir: outputs/demo
 
 eval:

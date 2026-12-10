@@ -1,0 +1,44 @@
+{
+  "configs": [
+    {
+      "name": "tiny_2",
+      "axis": "combination",
+      "level": 0,
+      "changes": {
+        "conv_width": 0.25,
+        "lstm_hidden": 16,
+        "lstm_layers": 1,
+        "lstm_bidirectional": false
+      },
+      "overrides": {
+        "model": {
+          "conv_channels": [
+            8,
+            16,
+            32
+          ],
+          "pool_sizes": [
+            4,
+            2,
+            2
+          ],
+          "conv_dropout": 0.06833770752158194,
+          "lstm_hidden": 16,
+          "lstm_layers": 1,
+          "lstm_bidirectional": false,
+          "lstm_dropout": 0.3899726212809172,
+          "head_hidden": 64,
+          "head_dropout": 0.0792873966634228
+        },
+        "train": {
+          "lr": 0.002070212608238921,
+          "pos_weight": 1.2517970214422354,
+          "weight_decay": 2.388470451335015e-05
+        }
+      }
+    }
+  ],
+  "seed": 42,
+  "source": "configs/ablation_full5.json",
+  "note": "Held-out evaluation of the configuration selected by the cost-aware objective J = score - a*log2(L/L0) - b*log2(P/P0) at five seeds. One run, one configuration, seed 42, the same protocol as configs/cv.json: the operating point is carried from the tuning pool and nothing is selected here. This is a single pre-specified additional use of the held-out partition; the result is reported whichever way it comes out."
+}
