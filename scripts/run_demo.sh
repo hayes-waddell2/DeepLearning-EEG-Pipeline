@@ -1,25 +1,14 @@
 #!/usr/bin/env bash
-# scripts/run_demo.sh — full pipeline from raw EDFs to model results.
+# scripts/run_demo.sh - full pipeline from raw EDFs to results, on CPU.
+#
+# Thin wrapper so the documented shell entry point still works. The
+# driver is scripts/run_demo.py, which runs the same way from
+# PowerShell; keeping one implementation avoids the two drifting apart.
+#
+#   bash scripts/run_demo.sh
+#   bash scripts/run_demo.sh --keep-data
 
 set -euo pipefail
 
-echo "=== 0/4: Cleaning old data ==="
-rm -rf data/raw/edf data/processed
-
-echo "=== 1/4: Generating synthetic raw EDFs ==="
-python scripts/create_sample_data.py
-
-echo ""
-echo "=== 2/4: Preprocessing train split ==="
-python src/preprocessing/preprocessing.py --input data/raw/edf/train --output data/processed
-
-echo ""
-echo "=== 3/4: Preprocessing eval split ==="
-python src/preprocessing/preprocessing.py --input data/raw/edf/eval  --output data/processed
-
-echo ""
-echo "=== 4/4: Training + evaluation ==="
-python -m eeg_cnn_lstm.models.train --config configs/demo.yaml
-
-echo ""
-echo "=== Demo complete ==="
+PYTHON="${PYTHON:-python}"
+exec "${PYTHON}" "$(dirname "$0")/run_demo.py" "$@"
