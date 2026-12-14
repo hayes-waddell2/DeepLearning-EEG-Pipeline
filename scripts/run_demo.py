@@ -161,6 +161,8 @@ def main():
             "scripts/demo_report.py",
             "--run-dir", args.run_dir,
             "--train-seconds", f"{times['train']:.1f}",
+            "--prep-seconds",
+            f"{times['prep_train'] + times['prep_eval']:.2f}",
         ]
     )
 

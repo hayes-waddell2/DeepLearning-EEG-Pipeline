@@ -281,7 +281,7 @@ def build_eval_loader(
         batch_size=batch_size,
         shuffle=False,
         num_workers=num_workers,
-        pin_memory=True,
+        pin_memory=torch.cuda.is_available(),
         persistent_workers=num_workers > 0,
         drop_last=False,
     )
@@ -1203,7 +1203,7 @@ def train(
 
     # ---- Final eval on the held-out TUAB partition (opt-in only) ----
     if eval_cfg.get("run_final_eval", False):
-        logger.info("Running final eval on the held-out TUAB eval partition...")
+        logger.info("Running final eval on the held-out partition...")
         eval_loader = build_eval_loader(
             manifest_path=data_cfg["eval_manifest"],
             data_dir=data_cfg["eval_data_dir"],

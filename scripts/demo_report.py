@@ -96,6 +96,12 @@ def main():
         default=None,
         help="Wall-clock training time, passed in by run_demo",
     )
+    ap.add_argument(
+        "--prep-seconds",
+        type=float,
+        default=None,
+        help="Wall-clock preprocessing time, passed in by run_demo",
+    )
     ap.add_argument("--out", default=None, help="Also write to this file")
     args = ap.parse_args()
 
@@ -217,6 +223,56 @@ def main():
     if args.train_seconds:
         out(f"  training wall clock    {args.train_seconds:.1f} s")
     out()
+
+    # What the measured rates imply for a recording of realistic length.
+    # The demo's recordings are 65 seconds; the corpus averages 274
+    # segments, so the useful question is not how long the demo took but
+    # how long one real recording would take at the rates just measured.
+    if timing and args.prep_seconds and tr and ev:
+        _, t = timing
+        n_seg_total = tr[1] + ev[1]
+        prep_rate = n_seg_total / args.prep_seconds
+        seg_ms = t.get("per_segment_ms")
+        n_seg_rec = (latency or {}).get("segments_per_recording", 274)
+        if seg_ms and prep_rate > 0:
+            infer_rate = 1000.0 / seg_ms
+            prep_s = n_seg_rec / prep_rate
+            infer_s = n_seg_rec * seg_ms / 1000.0
+            total_s = prep_s + infer_s
+            out(RULE)
+            out("  PROJECTED THROUGHPUT  (one real 20-minute recording)")
+            out(RULE)
+            out(
+                f"  preprocessing rate     {prep_rate:,.0f} segments/s"
+                "   (measured here)"
+            )
+            out(
+                f"  inference rate         {infer_rate:,.0f} segments/s"
+                "   (1 thread, batch 1)"
+            )
+            out(
+                f"  corpus average         {n_seg_rec} segments per"
+                " recording"
+            )
+            out()
+            out(f"  -> preprocess          {prep_s:5.1f} s")
+            out(f"  -> score               {infer_s:5.1f} s")
+            out(f"  -> end to end          {total_s:5.1f} s per recording")
+            out()
+            out(
+                f"  50 recordings          {50 * total_s / 60:5.1f} min"
+                "   (a clinic day, one core)"
+            )
+            out(
+                f"  276 recordings         {276 * total_s / 60:5.1f} min"
+                "   (the held-out partition)"
+            )
+            out()
+            out("  Projected from 65-second synthetic recordings, so the")
+            out("  preprocessing figure is conservative: per-file overhead")
+            out("  amortizes better over a longer recording. One core; a")
+            out("  real deployment would use more.")
+            out()
 
     out(BANNER)
     out("  Every stage above ran on this machine, from raw EDF files to")
