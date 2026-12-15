@@ -130,13 +130,25 @@ The CNN+LSTM model lives at `src/eeg_cnn_lstm/models/model_b.py`. The training e
 
 ### Local Demo Run
 
-A small demo configuration runs the full pipeline (~30-60 seconds on GPU) on the synthetic sample data:
+One command runs the whole pipeline on synthetic data, on CPU, in about 20 seconds. No GPU, no cluster, and no access to the TUH corpus is required:
 
 ```bash
-python -m src.eeg_cnn_lstm.models.train_b --config configs/demo.yaml
+python scripts/run_demo.py        # or: bash scripts/run_demo.sh
 ```
 
-Outputs (best checkpoint and training log) are written to `outputs/demo/`. Becuase the synthetic classes are deliberately sperable, the demo typicaly reports perferct validation accuracy. The run is a smoke test of the pipeline, not a meaningful classification result.
+Six stages: generate synthetic EDF recordings in TUH directory layout, preprocess the training split, preprocess the held-out split, train `tiny_2` and score the held-out split, measure inference cost on this CPU, and print performance and cost together.
+
+`configs/demo.yaml` carries the `tiny_2` architecture verbatim from `configs/ablation_full5.json` — the configuration selected by the cost-aware objective — so the demo builds the same 7,705-parameter model the evaluation reports.
+
+Outputs are written to `outputs/demo/`: `best.pt`, `benchmark.json`, the two prediction files, `latency_demo.json`, and `demo_report.txt`. Because the synthetic classes are deliberately separable, the demo normally reports perfect scores. It demonstrates that the pipeline runs end to end; it is not a classification result. Held-out results on the TUH corpus are in the report.
+
+Useful flags:
+
+```bash
+python scripts/run_demo.py --normal 25 --abnormal 25   # more recordings
+python scripts/run_demo.py --keep-data                 # skip regeneration
+python scripts/run_demo.py --verbose                   # full preprocessing log
+```
 
 ### Cluster Baseline Run
 
@@ -202,7 +214,9 @@ capstone-project/
 │   ├── create_sample_data.py
 │   ├── data_explore.py
 │   ├── debug_filter_check.py
-│   └── run_demo.sh
+│   ├── demo_report.py                # demo results: performance + cost
+│   ├── run_demo.py                   # end-to-end demo driver
+│   └── run_demo.sh                   # wrapper around run_demo.py
 ├── src/
 │   ├── eeg_cnn_lstm/
 │   │   ├── init.py

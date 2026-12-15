@@ -253,6 +253,14 @@ def report(records: list[dict[str, Any]], threads: list[int], batches: list[int]
                 )
 
     key = f"t{threads[0]}_b{batches[-1]}"
+    if len(rs) < 2:
+        # One point measures a configuration; it does not compare any.
+        # The fastest/slowest and inversion lines below are a comparison
+        # across architectures, and with a single entry they restate the
+        # table above as though it were a finding.
+        if any(d["noisy"] for r in rs for d in r["timings"].values()):
+            print("\n  NOTE: at least one timing was noisy; repeat the run.")
+        return
     lo = min(rs, key=lambda r: r["timings"][key]["per_recording_s"])
     hi = max(rs, key=lambda r: r["timings"][key]["per_recording_s"])
     print(f"\nAt {threads[0]} thread(s), batch {batches[-1]}:")
