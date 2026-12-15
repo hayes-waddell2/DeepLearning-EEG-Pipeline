@@ -46,22 +46,22 @@ class ModelConfig:
     """
     @brief Hyperparameters that define the CNN+LSTM architecture.
 
-    @var n_channels Number of input EEG channels (19, the 10-20 montage).
-    @var n_timesteps Number of input time samples per epoch (2500 = 10 s @ 250 Hz).
-    @var conv_channels Output channels of the three CNN blocks, in order.
-    @var conv_kernels Kernel sizes for the three CNN blocks, in order. All odd
+    - n_channels Number of input EEG channels (19, the 10-20 montage).
+    - n_timesteps Number of input time samples per epoch (2500 = 10 s @ 250 Hz).
+    - conv_channels Output channels of the three CNN blocks, in order.
+    - conv_kernels Kernel sizes for the three CNN blocks, in order. All odd
          so that "same" padding (kernel_size // 2) keeps the time dimension
          unchanged at the conv step; pooling alone reduces it.
-    @var pool_sizes MaxPool stride for each block. The product is the total
+    - pool_sizes MaxPool stride for each block. The product is the total
          downsampling factor of the LSTM input sequence length
          (defaults: 4 * 4 * 2 = 32x, so 2500 -> 78).
-    @var conv_dropout Dropout probability after each CNN block.
-    @var lstm_hidden Hidden size of the LSTM (per direction).
-    @var lstm_layers Number of stacked LSTM layers.
-    @var lstm_bidirectional Whether to use a bidirectional LSTM.
-    @var lstm_dropout Inter-layer dropout (only active when lstm_layers > 1).
-    @var head_hidden Hidden size of the MLP classification head.
-    @var head_dropout Dropout probability inside the MLP head.
+    - conv_dropout Dropout probability after each CNN block.
+    - lstm_hidden Hidden size of the LSTM (per direction).
+    - lstm_layers Number of stacked LSTM layers.
+    - lstm_bidirectional Whether to use a bidirectional LSTM.
+    - lstm_dropout Inter-layer dropout (only active when lstm_layers > 1).
+    - head_hidden Hidden size of the MLP classification head.
+    - head_dropout Dropout probability inside the MLP head.
     """
 
     n_channels: int = 19

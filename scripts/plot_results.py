@@ -19,7 +19,7 @@ Figures:
 
 @par Design notes
 Two series throughout (one per normalization arm), drawn in the first two
-categorical slots (blue #2a78d6, orange #eb6834), which pass the lightness,
+categorical slots (blue `#2a78d6`, orange `#eb6834`), which pass the lightness,
 chroma, CVD-separation, normal-vision and contrast checks on a light surface.
 Every chart is directly labeled as well as legended, so identity never depends
 on color alone. Grid and axes are recessive; no chart uses two y-scales.

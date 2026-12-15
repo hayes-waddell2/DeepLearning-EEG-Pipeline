@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-r"""Paired comparison of two models' held-out ROC curves.
+r"""
+@file compare_roc.py
+@brief Paired comparison of two models' held-out ROC curves.
+
+@details
 
 Compares two prediction files produced by the final-evaluation path
 (one recording per row) on the same held-out partition:
@@ -107,7 +111,14 @@ except Exception:  # pragma: no cover - depends on sys.path
 # loading
 # --------------------------------------------------------------------
 def pick_key(keys, candidates, what):
-    """Return the first candidate present in `keys`."""
+    """
+    @brief Return the first candidate key present in `keys`.
+    @param keys Key names available in the prediction file.
+    @param candidates Names to try, in priority order.
+    @param what Human-readable role, used in the error message.
+    @return The first matching key name.
+    @throws KeyError If no candidate is present.
+    """
     for cand in candidates:
         if cand in keys:
             return cand
@@ -118,7 +129,11 @@ def pick_key(keys, candidates, what):
 
 
 def as_str_array(arr):
-    """Normalize an array of ids to a 1-D array of python strings."""
+    """
+    @brief Normalize an array of identifiers to 1-D python strings.
+    @param arr Array of identifiers, possibly bytes or numpy strings.
+    @return 1-D object array of `str`.
+    """
     flat = np.asarray(arr).reshape(-1)
     out = []
     for v in flat:
@@ -130,7 +145,11 @@ def as_str_array(arr):
 
 
 def sigmoid(x):
-    """Numerically stable logistic function."""
+    """
+    @brief Numerically stable logistic function.
+    @param x Array of logits.
+    @return Array of probabilities in (0, 1).
+    """
     x = np.asarray(x, dtype=np.float64)
     out = np.empty_like(x)
     pos = x >= 0
@@ -141,7 +160,10 @@ def sigmoid(x):
 
 
 def aggregate_segments(npz, path):
-    """Mean of per-segment probabilities, grouped to recordings.
+    """
+    @brief Mean of per-segment probabilities, grouped to recordings.
+
+    @details
 
     This mirrors `scripts/final_eval.recordings_from_npz`: the
     trainer writes one row per segment, and the evaluation protocol
@@ -168,7 +190,10 @@ def aggregate_segments(npz, path):
 
 
 def load_predictions(path, score_key=None, label_key=None):
-    """Load one prediction file into a dict of aligned arrays.
+    """
+    @brief Load one prediction file into a dict of aligned arrays.
+
+    @details
 
     Handles both the segment-level files the trainer writes
     (`logits` + `rec_idx`) and plain recording-level files.
@@ -236,7 +261,10 @@ def load_predictions(path, score_key=None, label_key=None):
 
 
 def align(a, b):
-    """Restrict two prediction sets to their shared recordings.
+    """
+    @brief Restrict two prediction sets to their shared recordings.
+
+    @details
 
     A paired test requires the same rows in the same order. Recording
     filenames are the join key when both files carry them.
@@ -290,7 +318,10 @@ def align(a, b):
 # metrics
 # --------------------------------------------------------------------
 def roc_curve(label, score):
-    """Return (fpr, tpr) of the empirical ROC curve.
+    """
+    @brief Return the empirical ROC curve as `(fpr, tpr)`.
+
+    @details
 
     Ties are handled by grouping equal scores into one threshold, so a
     model that assigns the same score to several recordings does not
@@ -316,7 +347,12 @@ def roc_curve(label, score):
 
 
 def auroc(label, score):
-    """AUROC by the rank (Mann-Whitney) identity, ties at 0.5."""
+    """
+    @brief AUROC by the rank (Mann-Whitney) identity, ties at 0.5.
+    @param label Binary labels (0/1), one per recording.
+    @param score Scores, higher meaning more likely abnormal.
+    @return AUROC, or NaN if only one class is present.
+    """
     label = np.asarray(label)
     pos = np.asarray(score)[label == 1]
     neg = np.asarray(score)[label == 0]
@@ -330,7 +366,10 @@ def auroc(label, score):
 
 
 def pauc_tpr(label, score, tpr_min=PAUC_TPR_MIN, mode="mcclish"):
-    """Standardized partial AUC over the region TPR >= `tpr_min`.
+    """
+    @brief Standardized partial AUC over the region TPR >= `tpr_min`.
+
+    @details
 
     The partial area is taken over sensitivity, not specificity:
 
@@ -381,7 +420,11 @@ def pauc_tpr(label, score, tpr_min=PAUC_TPR_MIN, mode="mcclish"):
 # DeLong
 # --------------------------------------------------------------------
 def compute_midrank(x):
-    """Midranks of `x`, averaging ranks within tied groups."""
+    """
+    @brief Midranks of `x`, averaging ranks within tied groups.
+    @param x Values to rank.
+    @return Array of midranks, same shape as `x`.
+    """
     x = np.asarray(x, dtype=float)
     order = np.argsort(x)
     sorted_x = x[order]
@@ -400,7 +443,10 @@ def compute_midrank(x):
 
 
 def fast_delong(scores, n_pos):
-    """Fast DeLong AUROC covariance (Sun & Xu, 2014).
+    """
+    @brief Fast DeLong AUROC covariance (Sun and Xu, 2014).
+
+    @details
 
     `scores` is (k, n) with the `n_pos` positive recordings first.
     Returns (aucs, covariance) for the k models.
@@ -435,7 +481,19 @@ def fast_delong(scores, n_pos):
 
 
 def delong_test(label, score_a, score_b):
-    """Two-sided DeLong test for two correlated ROC curves."""
+    """
+    @brief Two-sided DeLong test for two correlated ROC curves.
+
+    @details
+    Both models score the same recordings, so the curves are not
+    independent; the correlated-curve variant is the correct test.
+
+    @param label Binary labels (0/1), one per recording.
+    @param score_a Scores from the first model.
+    @param score_b Scores from the second model, same recordings.
+    @return Dict with each AUROC, the difference, its standard error,
+            the z statistic, the two-sided p-value and a 95% interval.
+    """
     label = np.asarray(label)
     order = np.r_[np.where(label == 1)[0], np.where(label == 0)[0]]
     n_pos = int((label == 1).sum())
@@ -471,7 +529,10 @@ def delong_test(label, score_a, score_b):
 def clustered_bootstrap(
     label, subject, score_a, score_b, n_boot, rng_seed, pauc_mode
 ):
-    """Resample patients with replacement; recompute both models.
+    """
+    @brief Resample patients with replacement; recompute both models.
+
+    @details
 
     Patients, not recordings, are the resampling unit: two recordings
     from one patient are not independent observations, and treating
@@ -513,7 +574,15 @@ def clustered_bootstrap(
 
 
 def summarize(draws, key, point):
-    """Percentile CI and a sign summary for one bootstrap quantity."""
+    """
+    @brief Percentile interval and sign summary for one bootstrap quantity.
+    @param draws Mapping of quantity name to bootstrap draws.
+    @param key Which quantity to summarize.
+    @param point The point estimate on the observed data.
+    @return Dict with the point estimate, draw count, 95% percentile
+            interval, mean, standard deviation and the fraction of
+            draws above zero.
+    """
     v = draws[key]
     v = v[np.isfinite(v)]
     if v.size == 0:
@@ -535,7 +604,15 @@ def summarize(draws, key, point):
 # figure
 # --------------------------------------------------------------------
 def make_figure(a, b, names, metrics, out_path, tpr_min=PAUC_TPR_MIN):
-    """Two ROC curves with the scored region shaded."""
+    """
+    @brief Plot both ROC curves with the scored region shaded.
+    @param a Prediction record for the first model.
+    @param b Prediction record for the second model.
+    @param names Display names for the two models.
+    @param metrics Computed metrics, used for the legend and subtitle.
+    @param out_path Destination PNG path.
+    @param tpr_min Lower sensitivity bound of the shaded region.
+    """
     import matplotlib
 
     matplotlib.use("Agg")
@@ -597,7 +674,10 @@ def make_figure(a, b, names, metrics, out_path, tpr_min=PAUC_TPR_MIN):
 # cli
 # --------------------------------------------------------------------
 def inspect(path):
-    """Print the keys, shapes and dtypes of a prediction file."""
+    """
+    @brief Print the keys, shapes and dtypes of a prediction file.
+    @param path Path to a `predictions_*.npz` file.
+    """
     with np.load(path, allow_pickle=True) as npz:
         print(f"{path}")
         for k in npz.files:
@@ -617,7 +697,18 @@ def inspect(path):
 
 
 def single(path, pauc_mode, score_key, label_key):
-    """Score one prediction file; used to check the published run."""
+    """
+    @brief Score one prediction file on its own.
+
+    @details
+    Used to confirm that this script reproduces an already published
+    number before any new comparison is trusted.
+
+    @param path Path to a `predictions_*.npz` file.
+    @param pauc_mode Standardization of the partial AUC.
+    @param score_key Optional explicit score key.
+    @param label_key Optional explicit label key.
+    """
     d = load_predictions(path, score_key, label_key)
     n_pat = np.unique(d["subject"]).size
     print(f"{path}")
@@ -641,6 +732,10 @@ def single(path, pauc_mode, score_key, label_key):
 
 
 def main():
+    """
+    @brief Parse arguments and run the requested comparison.
+    @return None. Writes a JSON summary and, unless disabled, a figure.
+    """
     ap = argparse.ArgumentParser(
         description="Paired held-out ROC comparison of two models."
     )

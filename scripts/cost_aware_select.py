@@ -223,6 +223,7 @@ def load(run_paths: list[Path], latency_path: Path, metric: str,
     @param run_paths Ablation run files.
     @param latency_path Latency JSON.
     @param metric Scoring metric key.
+    @param threads Thread count for the cost figure.
     @param batch Batch size for the cost figure.
     @return Tuple `(joined records, latency metadata)`.
     """
