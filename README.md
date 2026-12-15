@@ -17,8 +17,7 @@ held-out partition.
 
 ## Quick start
 
-No GPU, no cluster, and no TUAB access required. The demo runs the entire
-pipeline on synthetic data in about 20 seconds on a CPU:
+The demo runs the entire pipeline on synthetic data in about 20 seconds on a CPU:
 
 ```bash
 git clone https://github.com/hayes-waddell2/DeepLearning-EEG-Pipeline.git
