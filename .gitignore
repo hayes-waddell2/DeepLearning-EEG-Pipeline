@@ -99,3 +99,12 @@ splits/
 data/
 *.npy
 *_manifest.csv
+
+# data/ is ignored above, but its explanatory README is committed so the
+# folder's absence from version control is documented rather than merely
+# missing. These must come last: git applies the final matching rule, and
+# a directory rule stops git descending, so the directory is un-ignored
+# first and its contents re-ignored.
+!data/
+data/*
+!data/README.md
