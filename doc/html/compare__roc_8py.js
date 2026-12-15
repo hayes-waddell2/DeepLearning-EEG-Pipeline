@@ -1,0 +1,28 @@
+var compare__roc_8py =
+[
+    [ "pick_key", "compare__roc_8py.html#a81fdc0f16f32c584f096381d6b7ebf70", null ],
+    [ "as_str_array", "compare__roc_8py.html#a3e4d19eb2fcf887914fa77b18eb322ed", null ],
+    [ "sigmoid", "compare__roc_8py.html#aeccedc49cca4758e4ea56772414c7b63", null ],
+    [ "aggregate_segments", "compare__roc_8py.html#a019f49f42370b840f90467469632df83", null ],
+    [ "load_predictions", "compare__roc_8py.html#a8af27d25a60b74903c5549ea8a778a24", null ],
+    [ "align", "compare__roc_8py.html#a255282797e83a8acb593baef7be09ea6", null ],
+    [ "roc_curve", "compare__roc_8py.html#a34fe516d78b8c87d261e6e058b83ab2a", null ],
+    [ "auroc", "compare__roc_8py.html#ad45d0c91b34091e9cea5b08a7970380a", null ],
+    [ "pauc_tpr", "compare__roc_8py.html#a2c3f517907423c2242f4002502fe1e1c", null ],
+    [ "compute_midrank", "compare__roc_8py.html#ab1ced006ffa9caea201c1336d0098068", null ],
+    [ "fast_delong", "compare__roc_8py.html#acbf5671cef1da4667cf4ccb57f1d9efa", null ],
+    [ "delong_test", "compare__roc_8py.html#a73dc775d44e1f7188a095767fff242b9", null ],
+    [ "clustered_bootstrap", "compare__roc_8py.html#a3b2d6c4256642bbe516416164a18ee1d", null ],
+    [ "summarize", "compare__roc_8py.html#a8387c0062f280e47754eaa293a6bb9a2", null ],
+    [ "make_figure", "compare__roc_8py.html#a7c904cce5aba9c892f90109436410526", null ],
+    [ "inspect", "compare__roc_8py.html#ad80aef120774bbf1f3eb59d89cf1878f", null ],
+    [ "single", "compare__roc_8py.html#a534e8d007c81bfd9c9896541ac3fe1ec", null ],
+    [ "main", "compare__roc_8py.html#a619c2c1e6cb0c65185b43186d242849c", null ],
+    [ "SCORE_KEYS", "compare__roc_8py.html#a9b4491b5415ca3764cd7c7db8d614528", null ],
+    [ "LABEL_KEYS", "compare__roc_8py.html#a91501419ebadbc9d6363f94f450a0a8c", null ],
+    [ "SUBJECT_KEYS", "compare__roc_8py.html#a993f298a58e324d886869a547d6e413c", null ],
+    [ "FILE_KEYS", "compare__roc_8py.html#a841d60cddb1849f88de078c15e728989", null ],
+    [ "PAUC_TPR_MIN", "compare__roc_8py.html#a00371733fe49413c2b8cfd52dd8b14e5", null ],
+    [ "_trapz", "compare__roc_8py.html#a910c4bb6398468afa8977ac410daf194", null ],
+    [ "_repo_pauc", "compare__roc_8py.html#ad9b075ff936aa82ad8ce185ed594ad2d", null ]
+];

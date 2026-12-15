@@ -412,6 +412,9 @@ def figure_frontier(
     @param latency Parsed latency JSON, or `None`.
     @param out Destination PNG.
     @param center Name of the centre point.
+    @param selected Point to mark as selected, or `None` for `center`.
+    @param margin Admission band width below the best score; when `None`,
+           the band is `center` plus or minus the pooled standard deviation.
     """
     usable = {k: v for k, v in stats.items() if v.get("n", 0) > 0}
     cm = stats[center]["mean"]

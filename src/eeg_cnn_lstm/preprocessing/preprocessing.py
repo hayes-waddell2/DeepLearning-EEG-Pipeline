@@ -266,7 +266,7 @@ V_TO_UV = 1e6
 ## Saves segmented EEG epochs to disk as float16 microvolts and returns a manifest row.
 #
 # Writes one .npy per recording:
-#   - <stem>_epochs.npy : float16 array (n_epochs, n_channels, n_timepoints), units uV
+#   - `STEM`_epochs.npy : float16 array (n_epochs, n_channels, n_timepoints), units uV
 #
 # float16 uV is used instead of float64 V: 4x smaller on disk and faster to read,
 # with no measurable effect on model output (baseline validation AUC unchanged,

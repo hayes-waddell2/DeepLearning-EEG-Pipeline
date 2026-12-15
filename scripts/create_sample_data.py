@@ -13,10 +13,10 @@
 # Output directory structure mirrors the TUH corpus layout expected by
 # preprocessing.py and extract_label():
 #
-#   <output>/edf/train/normal/01_tcp_ar/sample_normal_train_000.edf
-#   <output>/edf/train/abnormal/01_tcp_ar/sample_abnormal_train_000.edf
-#   <output>/edf/eval/normal/01_tcp_ar/sample_normal_eval_000.edf
-#   <output>/edf/eval/abnormal/01_tcp_ar/sample_abnormal_eval_000.edf
+#   `OUTPUT`/edf/train/normal/01_tcp_ar/sample_normal_train_000.edf
+#   `OUTPUT`/edf/train/abnormal/01_tcp_ar/sample_abnormal_train_000.edf
+#   `OUTPUT`/edf/eval/normal/01_tcp_ar/sample_normal_eval_000.edf
+#   `OUTPUT`/edf/eval/abnormal/01_tcp_ar/sample_abnormal_eval_000.edf
 #
 # Usage:
 #   python scripts/create_sample_data.py

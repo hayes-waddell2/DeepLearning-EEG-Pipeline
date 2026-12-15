@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Render the demonstration run's results as one compact report.
+"""
+@file demo_report.py
+@brief Render the demonstration run's results as one compact report.
+
+@details
 
 Reads what the demo wrote -- `benchmark.json` from the training run and
 the latency file from `measure_latency.py` -- and prints performance
@@ -28,7 +32,11 @@ RULE = "-" * 70
 
 
 def read_json(path):
-    """Load a JSON file, or return None if it is not there."""
+    """
+    @brief Load a JSON file if it exists.
+    @param path Path to the JSON file.
+    @return Parsed object, or None when the file is absent.
+    """
     p = Path(path)
     if not p.exists():
         return None
@@ -36,7 +44,12 @@ def read_json(path):
 
 
 def count_manifest(path):
-    """Return (n_recordings, n_segments, n_abnormal) from a manifest."""
+    """
+    @brief Summarize a preprocessing manifest.
+    @param path Path to a manifest CSV.
+    @return Tuple `(n_recordings, n_segments, n_abnormal)`, or None if
+            the file is missing or lacks the expected columns.
+    """
     p = Path(path)
     if not p.exists():
         return None
@@ -59,7 +72,13 @@ def count_manifest(path):
 
 
 def fmt(value, spec="{:.4f}", missing="n/a"):
-    """Format a value that may be absent."""
+    """
+    @brief Format a value that may be absent.
+    @param value The value to format.
+    @param spec Format specification applied when the value is present.
+    @param missing Text used when the value is None.
+    @return Formatted string.
+    """
     if value is None:
         return missing
     try:
@@ -69,7 +88,12 @@ def fmt(value, spec="{:.4f}", missing="n/a"):
 
 
 def pick_timing(latency, name):
-    """Pull the single-thread, batch-1 timing for one point."""
+    """
+    @brief Pull the single-thread, batch-1 timing for one configuration.
+    @param latency Parsed latency JSON, or None.
+    @param name Configuration name to look for; None takes the first.
+    @return Tuple `(record, timing)`, or None when unavailable.
+    """
     if not latency:
         return None
     for rec in latency.get("records", []):
@@ -84,6 +108,11 @@ def pick_timing(latency, name):
 
 
 def main():
+    """
+    @brief Assemble and print the demonstration report.
+    @return None. Also writes the report to a text file.
+    @throws SystemExit If the training run's benchmark file is missing.
+    """
     ap = argparse.ArgumentParser(
         description="Print the demo run's performance and cost."
     )

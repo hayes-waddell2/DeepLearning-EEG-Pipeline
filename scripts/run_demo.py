@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Run the whole pipeline on synthetic data, on this machine's CPU.
+"""
+@file run_demo.py
+@brief Run the whole pipeline on synthetic data, on this machine's CPU.
+
+@details
 
 Six stages, one command, no cluster and no TUH corpus:
 
@@ -33,7 +37,12 @@ RULE = "=" * 70
 
 
 def banner(step, total, title):
-    """Print a stage header."""
+    """
+    @brief Print a stage header.
+    @param step Index of the stage being started.
+    @param total Total number of stages.
+    @param title Short description of the stage.
+    """
     print()
     print(RULE)
     print(f"  {step}/{total}  {title}")
@@ -41,7 +50,13 @@ def banner(step, total, title):
 
 
 def run(cmd, quiet=False):
-    """Run a command in the repo root; return its wall-clock seconds."""
+    """
+    @brief Run one stage as a subprocess in the repository root.
+    @param cmd Command vector to execute.
+    @param quiet If true, capture output and print it only on failure.
+    @return Wall-clock seconds the command took.
+    @throws SystemExit If the command returns a non-zero status.
+    """
     t0 = time.monotonic()
     if quiet:
         res = subprocess.run(
@@ -60,6 +75,10 @@ def run(cmd, quiet=False):
 
 
 def main():
+    """
+    @brief Run the six demonstration stages in order and report timings.
+    @return None. Writes run artifacts under the chosen run directory.
+    """
     ap = argparse.ArgumentParser(
         description="End-to-end pipeline demonstration on synthetic data."
     )

@@ -175,12 +175,12 @@ class SplitLoaders:
     """
     @brief The DataLoaders and metadata for one tuning run or CV fold.
 
-    @var train Training loader (segments capped and optionally resampled).
-    @var tune Tuning-pool loader (pool T, every segment) — early stopping,
+    - train Training loader (segments capped and optionally resampled).
+    - tune Tuning-pool loader (pool T, every segment) — early stopping,
          calibration, threshold, and the HPO objective are all scored here.
-    @var test Held-out fold loader (every segment), or `None` for a tuning run
+    - test Held-out fold loader (every segment), or `None` for a tuning run
          where nothing is held out.
-    @var info Counts and settings, for logging and run provenance.
+    - info Counts and settings, for logging and run provenance.
     """
 
     train: DataLoader

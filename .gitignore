@@ -70,6 +70,10 @@ src/visualize.py
 *.svg
 *.pdf
 !results/figures/*.png
+
+# Generated API documentation is committed (assignment requirement).
+!doc/**/*.png
+!doc/**/*.svg
 !results/figures/*.jpg
 !results/figures/*.svg
 !results/figures/*.pdf
