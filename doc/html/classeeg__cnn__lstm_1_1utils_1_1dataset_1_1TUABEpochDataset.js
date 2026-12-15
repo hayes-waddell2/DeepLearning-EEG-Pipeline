@@ -1,0 +1,27 @@
+var classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset =
+[
+    [ "__init__", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a63830cd6efe4507183d8eb8c33de5359", null ],
+    [ "_build_index", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#ad3bd0e7d224e48464357d87df996a53d", null ],
+    [ "set_epoch", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#ac54715926c6d8dcbd5c25a20bb159ef9", null ],
+    [ "__len__", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#acb0704bc4532aababca9fbfa27406f8c", null ],
+    [ "__getitem__", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a124d4a72ea473c2630a19e19500d5c7d", null ],
+    [ "segments_per_recording_used", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a7d449b7b378c1d75ca3c8135eb995ac2", null ],
+    [ "describe", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#ab07fd071fee4261142e0867ed30b3f99", null ],
+    [ "_get_mmap", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#aa6d5c02fb549eb0b4b4f0284f533c74a", null ],
+    [ "_data_dir", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#aa6a5663ce8fdca951112650482016a79", null ],
+    [ "_normalize", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#aa95d2dd817d6eafa94a6ed4a23392ac4", null ],
+    [ "_cap", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a6a4f883e7f545cbfffe991d818e7e7b0", null ],
+    [ "_resample", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a4ff0c16e1aad344f99374f63d4aac3f9", null ],
+    [ "_seed", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#aef67ced662b802f504b47f539b0c3862", null ],
+    [ "_epoch", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a35b55643d734b15d98eebc1ca326fc95", null ],
+    [ "_mean", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a5b9d7b11967ce7343c5ce4e68dd55048", null ],
+    [ "_std", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a7467b1d8a1fe36c28afba40b6a68eaca", null ],
+    [ "_clip_uv", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#af9f8fe5748f2a502b41a9f17eab967f0", null ],
+    [ "_n_epochs", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a20ed73be2e0c1a4cbd21f62e4a8db471", null ],
+    [ "_labels", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a97b5dc3428d905edc97b3f1052ce661d", null ],
+    [ "_rec_of_sample", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#abc9b802795b50941e0d4ac7ee955c75d", null ],
+    [ "_seg_of_sample", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#abe6698748cc345debb597c23cdd5c329", null ],
+    [ "recordings", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a799691d7cc3a20b3e0bf921dd8e42df4", null ],
+    [ "_mmap_cache", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a881eb182232ccc97a61b797aa5dfe1b1", null ],
+    [ "_cache_owner_pid", "classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a7246c22491d096809e0d356ff72ec45e", null ]
+];

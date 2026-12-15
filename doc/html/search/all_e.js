@@ -1,0 +1,18 @@
+var searchData=
+[
+  ['n_5fabnormal_0',['n_abnormal',['../namespacecreate__sample__data.html#ac3df91aac1892e81cb31eb10183e50ab',1,'create_sample_data']]],
+  ['n_5fbad_1',['n_bad',['../classeeg__cnn__lstm_1_1utils_1_1stopping_1_1EarlyStopping.html#ab09ef24b4413bd9fa7287b92e8335d18',1,'eeg_cnn_lstm.utils.stopping.EarlyStopping.n_bad'],['../classeeg__cnn__lstm_1_1utils_1_1stopping_1_1EarlyStopping.html#a03db277e88698d4a6582b3c34b3c25c3',1,'eeg_cnn_lstm.utils.stopping.EarlyStopping.n_bad'],['../classeeg__cnn__lstm_1_1utils_1_1stopping_1_1CheckResult.html#a9ed1fa9453cb509c28e0103db61e0e3d',1,'eeg_cnn_lstm.utils.stopping.CheckResult.n_bad']]],
+  ['n_5fboot_2',['N_BOOT',['../namespacefinal__eval.html#aa5dc24e476ec6924ff3b460972ca0cd4',1,'final_eval']]],
+  ['n_5fchannels_3',['n_channels',['../classeeg__cnn__lstm_1_1models_1_1model_1_1ModelConfig.html#a4444f43ded88140ffe52e46c3489fa39',1,'eeg_cnn_lstm.models.model.ModelConfig.n_channels'],['../namespacemeasure__latency.html#a0b4c5f9d10dc80b5cd94c56712fac4db',1,'measure_latency.N_CHANNELS'],['../namespaceeeg__cnn__lstm_1_1utils_1_1dataset.html#a8a8837227cadf0a15e98699abd260f99',1,'eeg_cnn_lstm.utils.dataset.N_CHANNELS']]],
+  ['n_5fcheck_5fepochs_4',['N_CHECK_EPOCHS',['../namespaceconvert__to__f16__uv.html#aedab630a799a3a2a9502637b644f91e7',1,'convert_to_f16_uv']]],
+  ['n_5fchecks_5',['n_checks',['../classeeg__cnn__lstm_1_1utils_1_1stopping_1_1EarlyStopping.html#a7eab3de002dcdc7d84a22ff27f4e3682',1,'eeg_cnn_lstm.utils.stopping.EarlyStopping.n_checks'],['../classeeg__cnn__lstm_1_1utils_1_1stopping_1_1EarlyStopping.html#a16fb8e32f83ab12113445976c184b39b',1,'eeg_cnn_lstm.utils.stopping.EarlyStopping.n_checks'],['../classeeg__cnn__lstm_1_1utils_1_1stopping_1_1CheckResult.html#ab8d3ee9a96e28e73ba4aa8cc20d65b91',1,'eeg_cnn_lstm.utils.stopping.CheckResult.n_checks']]],
+  ['n_5ffolds_6',['n_folds',['../namespaceeeg__cnn__lstm_1_1utils_1_1splits.html#af573b795f5d8c321dfd0b4365987a47a',1,'eeg_cnn_lstm::utils::splits']]],
+  ['n_5fnormal_7',['n_normal',['../namespacecreate__sample__data.html#a84144d77f3b9aba6f5cfc0a52a29efb8',1,'create_sample_data']]],
+  ['n_5ftimesteps_8',['n_timesteps',['../classeeg__cnn__lstm_1_1models_1_1model_1_1ModelConfig.html#a5a2bd3a1ec661275c18f413f88c05b2b',1,'eeg_cnn_lstm.models.model.ModelConfig.n_timesteps'],['../namespaceeeg__cnn__lstm_1_1utils_1_1dataset.html#a67db923eeb816dd84ba3954ce98ffeca',1,'eeg_cnn_lstm.utils.dataset.N_TIMESTEPS'],['../namespacemeasure__latency.html#af34551f4ea7e5b0b1b474d09528be5ae',1,'measure_latency.N_TIMESTEPS']]],
+  ['name_9',['name',['../classeeg__cnn__lstm_1_1utils_1_1search__space_1_1Param.html#a96bd80f69c9a1dfc922866d2deab88d5',1,'eeg_cnn_lstm.utils.search_space.Param.name'],['../classeeg__cnn__lstm_1_1utils_1_1search__space_1_1Param.html#afffe8a3093ea0e7bc060b9164fe070e9',1,'eeg_cnn_lstm.utils.search_space.Param.name']]],
+  ['net_10',['net',['../classeeg__cnn__lstm_1_1models_1_1model_1_1__ConvBlock.html#a1c0d80fdd650ddbc1372b776fc01997b',1,'eeg_cnn_lstm::models::model::_ConvBlock']]],
+  ['new_5ffig_11',['new_fig',['../namespaceplot__results.html#a36d0ef1be1ec5437597e583335d45784',1,'plot_results']]],
+  ['non_5feeg_5fchannels_12',['NON_EEG_CHANNELS',['../namespacecreate__sample__data.html#a20660ab258f0b53121bb3893f461af36',1,'create_sample_data']]],
+  ['normalize_5fmodes_13',['NORMALIZE_MODES',['../namespaceeeg__cnn__lstm_1_1utils_1_1dataset.html#a498a8480347b9856473442d78dbfbed8',1,'eeg_cnn_lstm::utils::dataset']]],
+  ['num_5fparameters_14',['num_parameters',['../classeeg__cnn__lstm_1_1models_1_1model_1_1CNN__LSTM.html#aea80e0a5ad1cd6e270c91ab9166f6bbf',1,'eeg_cnn_lstm::models::model::CNN_LSTM']]]
+];

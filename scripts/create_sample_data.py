@@ -13,10 +13,10 @@
 # Output directory structure mirrors the TUH corpus layout expected by
 # preprocessing.py and extract_label():
 #
-#   <output>/edf/train/normal/01_tcp_ar/sample_normal_train_000.edf
-#   <output>/edf/train/abnormal/01_tcp_ar/sample_abnormal_train_000.edf
-#   <output>/edf/eval/normal/01_tcp_ar/sample_normal_eval_000.edf
-#   <output>/edf/eval/abnormal/01_tcp_ar/sample_abnormal_eval_000.edf
+#   `OUTPUT`/edf/train/normal/01_tcp_ar/sample_normal_train_000.edf
+#   `OUTPUT`/edf/train/abnormal/01_tcp_ar/sample_abnormal_train_000.edf
+#   `OUTPUT`/edf/eval/normal/01_tcp_ar/sample_normal_eval_000.edf
+#   `OUTPUT`/edf/eval/abnormal/01_tcp_ar/sample_abnormal_eval_000.edf
 #
 # Usage:
 #   python scripts/create_sample_data.py
@@ -182,7 +182,7 @@ def create_sample_dataset(
     print(f"  Eval:  {n_normal} normal, {n_abnormal} abnormal")
     print(
         f"\nPass the train split to preprocessing.py with:\n"
-        f"  python src/preprocessing/preprocessing.py "
+        f"  python -m eeg_cnn_lstm.preprocessing.preprocessing "
         f"--input {output_dir / 'edf' / 'train'} --output data/processed"
     )
 
