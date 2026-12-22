@@ -1,0 +1,21 @@
+var searchData=
+[
+  ['_5fcache_5fowner_5fpid_0',['_cache_owner_pid',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a7246c22491d096809e0d356ff72ec45e',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5fcap_1',['_cap',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a6a4f883e7f545cbfffe991d818e7e7b0',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5fclip_5fuv_2',['_clip_uv',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#af9f8fe5748f2a502b41a9f17eab967f0',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5fcount_5fwarned_3',['_COUNT_WARNED',['../namespacemake__ablation__points.html#af09c5a64f47e0fecfb91769b49f74673',1,'make_ablation_points']]],
+  ['_5fdata_5fdir_4',['_data_dir',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#aa6a5663ce8fdca951112650482016a79',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5fepoch_5',['_epoch',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a35b55643d734b15d98eebc1ca326fc95',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5flabels_6',['_labels',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a97b5dc3428d905edc97b3f1052ce661d',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5fmean_7',['_mean',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a5b9d7b11967ce7343c5ce4e68dd55048',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5fmmap_5fcache_8',['_mmap_cache',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a881eb182232ccc97a61b797aa5dfe1b1',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5fn_5fepochs_9',['_n_epochs',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a20ed73be2e0c1a4cbd21f62e4a8db471',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5fnormalize_10',['_normalize',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#aa95d2dd817d6eafa94a6ed4a23392ac4',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5frec_5fof_5fsample_11',['_rec_of_sample',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#abc9b802795b50941e0d4ac7ee955c75d',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5frepo_5fpauc_12',['_repo_pauc',['../namespacecompare__roc.html#ad9b075ff936aa82ad8ce185ed594ad2d',1,'compare_roc']]],
+  ['_5fresample_13',['_resample',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a4ff0c16e1aad344f99374f63d4aac3f9',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5fseed_14',['_seed',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#aef67ced662b802f504b47f539b0c3862',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5fseg_5fof_5fsample_15',['_seg_of_sample',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#abe6698748cc345debb597c23cdd5c329',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5fstd_16',['_std',['../classeeg__cnn__lstm_1_1utils_1_1dataset_1_1TUABEpochDataset.html#a7467b1d8a1fe36c28afba40b6a68eaca',1,'eeg_cnn_lstm::utils::dataset::TUABEpochDataset']]],
+  ['_5ftrapz_17',['_trapz',['../namespacecompare__roc.html#a910c4bb6398468afa8977ac410daf194',1,'compare_roc']]]
+];

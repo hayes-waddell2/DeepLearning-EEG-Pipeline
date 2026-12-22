@@ -1,0 +1,19 @@
+var searchData=
+[
+  ['fake_5ftrain_5ffactory_0',['fake_train_factory',['../namespacehpo__verify.html#af2a1b5f5ba43e682528572fbb644e999',1,'hpo_verify']]],
+  ['fast_5fdelong_1',['fast_delong',['../namespacecompare__roc.html#acbf5671cef1da4667cf4ccb57f1d9efa',1,'compare_roc']]],
+  ['fig_5faggregator_5fsweep_2',['fig_aggregator_sweep',['../namespaceplot__results.html#a0e43e2e9473e47bd78a6d13aa6bfa375',1,'plot_results']]],
+  ['fig_5floss_5fcurves_3',['fig_loss_curves',['../namespaceplot__results.html#a3819627fb89b8543900e1c59780a2f77',1,'plot_results']]],
+  ['fig_5froc_4',['fig_roc',['../namespaceplot__results.html#a277462e8d1f36dc978c56f52e629c350',1,'plot_results']]],
+  ['fig_5fsegment_5fvs_5frecording_5',['fig_segment_vs_recording',['../namespaceplot__results.html#af01196070aa9d214d0f4e92e1fb2bb21',1,'plot_results']]],
+  ['fig_5ftraining_5fcurves_6',['fig_training_curves',['../namespaceplot__results.html#a41b85979e3b10a195803b0293d052001',1,'plot_results']]],
+  ['figure_7',['figure',['../namespacecost__aware__select.html#adac7908c40f40de14a66df4a31ec3806',1,'cost_aware_select']]],
+  ['figure_5faxes_8',['figure_axes',['../namespaceanalyze__ablation.html#a6fb1c4d2f9de21fc6ed2ee872f2ed42d',1,'analyze_ablation']]],
+  ['figure_5ffrontier_9',['figure_frontier',['../namespaceanalyze__ablation.html#a2e0225e73d36a99587f4e0f8703a387d',1,'analyze_ablation']]],
+  ['filter_5fraw_10',['filter_raw',['../namespaceeeg__cnn__lstm_1_1preprocessing_1_1preprocessing.html#a2283425683dc514033edd71a8e9468d0',1,'eeg_cnn_lstm::preprocessing::preprocessing']]],
+  ['fmt_11',['fmt',['../namespacecompare__runs.html#aadcb160fb29983b31f851bbc8f648e7c',1,'compare_runs.fmt()'],['../namespacedemo__report.html#adcc0d307d6ecb37a05f23359de6167d4',1,'demo_report.fmt()']]],
+  ['fold_5fframes_12',['fold_frames',['../namespaceeeg__cnn__lstm_1_1utils_1_1splits.html#af1bd90dc7729bd4570949f8d05670f1f',1,'eeg_cnn_lstm::utils::splits']]],
+  ['format_5fmetrics_13',['format_metrics',['../namespaceeeg__cnn__lstm_1_1utils_1_1metrics.html#a2720ceec6dec4c0179a5569ae55951d0',1,'eeg_cnn_lstm::utils::metrics']]],
+  ['format_5frecording_5fmetrics_14',['format_recording_metrics',['../namespaceeeg__cnn__lstm_1_1utils_1_1metrics.html#ad12a085f305dc2fcd3cd796f0ca32cfc',1,'eeg_cnn_lstm::utils::metrics']]],
+  ['forward_15',['forward',['../classeeg__cnn__lstm_1_1models_1_1model_1_1CNN__LSTM.html#ad9e5563e1fc276d80bdd5ccd1ec3c922',1,'eeg_cnn_lstm.models.model.CNN_LSTM.forward()'],['../classeeg__cnn__lstm_1_1models_1_1model_1_1__ConvBlock.html#a4eb9fe21eb1d36726bc08fe1eefca1d1',1,'eeg_cnn_lstm.models.model._ConvBlock.forward()']]]
+];
